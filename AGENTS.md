@@ -75,7 +75,11 @@ This file provides guidance for agentic coding agents working in this repository
 ### Markdown Files
 
 - **Linting**: Must pass `markdownlint-cli2` validation
-- **Line Length**: Aim for 80-100 characters
+- **Line Length in general**: Aim for 80-100 characters
+- **Line Length for GitHub comments, PR descriptions, issue bodies, and review
+  comments**: Write each paragraph as a single long line. GitHub renders single
+  newlines in comments and PR bodies as hard line breaks, so wrapping produces
+  ragged text.
 - **Headers**: Use ATX style (`#`, `##`, etc.)
 - **Code Blocks**: Use fenced code blocks with language specification
 
