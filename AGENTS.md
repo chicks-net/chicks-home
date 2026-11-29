@@ -76,6 +76,7 @@ This file provides guidance for agentic coding agents working in this repository
 
 - **Linting**: Must pass `markdownlint-cli2` validation
 - **Line Length**: Aim for 80-100 characters
+- **Line Length for Github**: Don't wrap for github since they don't recognize paragraphs properly.
 - **Headers**: Use ATX style (`#`, `##`, etc.)
 - **Code Blocks**: Use fenced code blocks with language specification
 
