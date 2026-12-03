@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+if [[ ! -d .git ]]; then
+	echo not in the root of a git repo
+	exit 1
+fi
+
+echo "sanity checks look ok"
+
+just branch harden-claude-workflows
+
+cp ~/LocalDocuments/git/template-repo/.github/workflows/claude* .github/workflows
+
+# hack for chicks-net repos
+for file in .github/workflows/claude-code-review.yml .github/workflows/claude.yml
+do
+	sed -i -E 's/ORG_CLAUDE/CLAUDE/' "$file"
+done
+# rm sed remnants
+rm .github/workflows/claude*-E
+
+git --no-pager diff
+
+git add .github/workflows/claude*.yml
+
+git cim '🟠 [gha] harden Claude Github actions'
+
+just pr
+
+gum spin --spinner dot --title "Buying Bubble Gum..." -- sleep 5
+just merge
+
+echo "$0 completed"
