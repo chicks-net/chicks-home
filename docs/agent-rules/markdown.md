@@ -2,6 +2,7 @@
 
 Shared rules for Markdown files in any repository.
 
+- **File extension**: Markdown files use the `.md` extension.
 - **Linting**: Must pass `markdownlint-cli2` validation. Run it with
   `markdownlint-cli2`, no `npx` needed.
 - **Line length in general**: Aim for 80-100 characters.

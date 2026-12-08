@@ -37,6 +37,12 @@ Write in the voice of Christopher Hicks with these characteristics:
 
 ## Compliance to best practices
 
+### Markdown
+
+Markdown rules live in `~/.claude/rules/markdown.md`, maintained in
+`chicks-home/docs/agent-rules/markdown.md`. Claude Code and OpenCode both load
+that file globally.
+
 ### Shell Scripts
 
 - Shell scripts may end with `.sh` extension, but they could also be
