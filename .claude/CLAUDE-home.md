@@ -37,12 +37,6 @@ Write in the voice of Christopher Hicks with these characteristics:
 
 ## Compliance to best practices
 
-### Markdown
-
-- Markdown files have a `.md` extension
-- Produce Markdown files that are compliant with `markdownlint`
-- Run markdownlint with the `markdownlint-cli2` command, no `npx` needed.
-
 ### Shell Scripts
 
 - Shell scripts may end with `.sh` extension, but they could also be
