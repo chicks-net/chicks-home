@@ -18,8 +18,9 @@ contents (e.g. `.bashrc` sources `/home/chicks/.functions` and
 Ansible due to maintainer preferences.
 
 `AGENTS.md` holds the per-language style rules (bash, Perl, Python, just,
-GitHub Actions, Markdown) - read it before writing code in a language you
-haven't touched here yet. Highlights: Perl follows `.perltidyrc`
+GitHub Actions) - read it before writing code in a language you haven't touched
+here yet. Markdown rules live in `docs/agent-rules/markdown.md`, shared with
+other repos through `~/.claude/rules`. Highlights: Perl follows `.perltidyrc`
 (`-l=128 -i=8 -et=8 -ce -nola -t`) with `use strict` and POD docs; Python
 follows `.pylintrc` (tabs, 100-char lines).
 
