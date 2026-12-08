@@ -41,7 +41,9 @@ Write in the voice of Christopher Hicks with these characteristics:
 
 Markdown rules live in `~/.claude/rules/markdown.md`, maintained in
 `chicks-home/docs/agent-rules/markdown.md`. Claude Code and OpenCode both load
-that file globally.
+that file globally. Recreate the link with:
+
+`ln -s ~/Documents/git/chicks-home/docs/agent-rules ~/.claude/rules`
 
 ### Shell Scripts
 

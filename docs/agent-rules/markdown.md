@@ -12,4 +12,3 @@ Shared rules for Markdown files in any repository.
   ragged text.
 - **Headers**: Use ATX style (`#`, `##`, etc.).
 - **Code blocks**: Use fenced code blocks with a language specification.
-- **File extension**: Markdown files use the `.md` extension.
