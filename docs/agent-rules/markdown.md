@@ -1,6 +1,8 @@
 # Markdown Rules
 
-Shared rules for Markdown files in any repository.
+Shared rules for Markdown files in any repository. Every Markdown file in this
+directory is loaded globally by Claude Code and OpenCode, so keep repo-specific
+guidance elsewhere.
 
 - **File extension**: Markdown files use the `.md` extension.
 - **Linting**: Must pass `markdownlint-cli2` validation. Run it with

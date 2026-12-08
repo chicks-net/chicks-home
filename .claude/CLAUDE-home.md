@@ -43,7 +43,7 @@ Markdown rules live in `~/.claude/rules/markdown.md`, maintained in
 `chicks-home/docs/agent-rules/markdown.md`. Claude Code and OpenCode both load
 that file globally. Recreate the link with:
 
-`ln -s ~/Documents/git/chicks-home/docs/agent-rules ~/.claude/rules`
+`ln -sfn ~/Documents/git/chicks-home/docs/agent-rules ~/.claude/rules`
 
 ### Shell Scripts
 
