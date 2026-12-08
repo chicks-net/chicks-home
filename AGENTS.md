@@ -183,6 +183,7 @@ echo "{{RED}}Error occurred{{NORMAL}}" >&2
 
 - Manual testing of bin/ utilities expected
 - Use `just shellcheck` for static analysis
-- Validate Markdown with `markdownlint-cli2`
+- Validate Markdown with `markdownlint-cli2`; shared rules live in
+  `docs/agent-rules/markdown.md`
 - Test just recipes with actual command execution
 - Cross-platform testing encouraged but not required

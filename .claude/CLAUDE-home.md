@@ -43,7 +43,12 @@ Markdown rules live in `~/.claude/rules/markdown.md`, maintained in
 `chicks-home/docs/agent-rules/markdown.md`. Claude Code and OpenCode both load
 that file globally. Recreate the link with:
 
-`ln -sfn ~/Documents/git/chicks-home/docs/agent-rules ~/.claude/rules`
+```bash
+ln -sfn ~/Documents/git/chicks-home/docs/agent-rules ~/.claude/rules
+```
+
+Move an existing real `~/.claude/rules` directory out of the way first;
+`ln -sfn` only replaces an existing symlink.
 
 ### Shell Scripts
 
