@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Run opencode
-        uses: anomalyco/opencode/github@5b84793faccfc258d866080ae3d9bdc3586c6ae9 # v2.4.4
+        uses: anomalyco/opencode/github@891bb1ba27226896e237752663fa4d9e5067ed1d # v2.4.5
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
