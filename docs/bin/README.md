@@ -8,7 +8,7 @@ nor are the `Pipfile` / `Pipfile.lock` dependency manifests.
 
 | Script | Summary |
 | --- | --- |
-| [add-scorecards](add-scorecards.md) | Add the OpenSSF Scorecard workflow + `README` badge to a repository. |
+| [add-scorecard](add-scorecard.md) | Add the OpenSSF Scorecard workflow + `README` badge to a repository. |
 | [claude-init](claude-init.md) | Bootstrap a `CLAUDE.md` via the `claude` CLI's `/init`. |
 | [compliance-check](compliance-check.md) | Run the `template-repo` compliance check against the current dir. |
 | [github_fix_https](github_fix_https.md) | Switch the current repository's `origin` remote from HTTPS to SSH (lives in `github/`). |

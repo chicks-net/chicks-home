@@ -41,7 +41,7 @@ The [docs/bin/](docs/bin/) directory has a Markdown page for every script in
   random pickers (critical infrastructure)
 - [renovate-summary](docs/bin/renovate-summary.md) - report available dependency
   updates across all your GitHub repos using Renovate in read-only mode
-- [repos-summary](docs/bin/repos-summary.md) / [add-scorecards](docs/bin/add-scorecards.md) - audit local repos and add
+- [repos-summary](docs/bin/repos-summary.md) / [add-scorecard](docs/bin/add-scorecard.md) - audit local repos and add
   OpenSSF Scorecard scanning
 
 ### Cross-Distro Package Management

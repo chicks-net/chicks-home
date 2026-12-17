@@ -133,4 +133,4 @@ updates or problems.
 ## See Also
 
 - [repos-summary.md](repos-summary.md) - audit local `git` repos
-- [add-scorecards.md](add-scorecards.md) - add OpenSSF Scorecard workflow + badge
+- [add-scorecard.md](add-scorecard.md) - add OpenSSF Scorecard workflow + badge
