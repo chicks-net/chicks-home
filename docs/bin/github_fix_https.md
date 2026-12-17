@@ -38,5 +38,5 @@ github_fix_https
   `github/` scripts and rulesets.
 - [repos-summary.md](repos-summary.md) - audit local repos for hygiene
   issues.
-- [add-scorecards.md](add-scorecards.md) - add the OpenSSF Scorecard
+- [add-scorecard.md](add-scorecard.md) - add the OpenSSF Scorecard
   workflow to a repository.

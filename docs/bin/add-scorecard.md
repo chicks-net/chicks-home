@@ -1,4 +1,4 @@
-# add-scorecards
+# add-scorecard
 
 Add the OpenSSF Scorecard supply-chain security workflow and a `README` badge
 to a `git` repository.
@@ -6,12 +6,12 @@ to a `git` repository.
 ## Synopsis
 
 ```bash
-add-scorecards [-n|--dry-run] [-h|--help] <repo-path>
+add-scorecard [-n|--dry-run] [-h|--help] <repo-path>
 ```
 
 ## Description
 
-`add-scorecards` bootstraps supply-chain security scanning into a `git`
+`add-scorecard` bootstraps supply-chain security scanning into a `git`
 repository by writing `.github/workflows/scorecards.yml` (with pinned action
 versions) and inserting the OpenSSF Scorecard badge line into `README.md`.
 
@@ -31,10 +31,10 @@ next-step `git` commands you'll want to run.
 
 ```bash
 # Preview what would change
-add-scorecards --dry-run ./my-repo
+add-scorecard --dry-run ./my-repo
 
 # Apply the workflow + badge
-add-scorecards ./my-repo
+add-scorecard ./my-repo
 ```
 
 ## See Also

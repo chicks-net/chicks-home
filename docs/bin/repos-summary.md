@@ -47,5 +47,5 @@ SUMMARY: stale releases
 
 - [renovate-summary.md](renovate-summary.md) - report dependency updates
   across remote GitHub repos
-- [add-scorecards.md](add-scorecards.md) - add OpenSSF Scorecard workflow + badge
+- [add-scorecard.md](add-scorecard.md) - add OpenSSF Scorecard workflow + badge
 - [github_fix_https.md](github_fix_https.md) - switch a repository from HTTPS to SSH
