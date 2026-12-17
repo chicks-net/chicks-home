@@ -27,7 +27,7 @@ follows `.pylintrc` (tabs, 100-char lines).
 ## Development Commands
 
 This repository uses [just](https://github.com/casey/just) as the task runner.
-`just --list` shows everything; the root `justfile` imports 11 modules from
+`just --list` shows everything; the root `justfile` imports 12 modules from
 `.just/`. Run `.just/lib/install-prerequisites.sh` to install the required tools
 (just, gh, shellcheck, markdownlint-cli2, jq) on macOS or Linux.
 
@@ -56,7 +56,10 @@ exempt; human PRs are not.
 **Linting / validation**:
 
 - `just shellcheck` - shellcheck on shell scripts, including bash embedded in
-  just recipes (extracted via awk before linting)
+  just recipes (extracted via awk before linting). A clean run writes a
+  fingerprint of its inputs to `.cache/shellcheck.stamp` (gitignored), and
+  later runs skip while it still matches; `just shellcheck_fresh` busts the
+  stamp and forces a full run
 - `markdownlint-cli2 "**/*.md"` - required to pass before merge
 - `just compliance_check` - verify expected docs/config files exist
 - `just cue-verify` - validate `.repo.toml` against `docs/repo-toml.cue`
@@ -77,14 +80,22 @@ exempt; human PRs are not.
   `.claude/settings.local.json` permissions in canonical order (Bash →
   WebFetch → WebSearch → Other)
 - `just mergepdf <dest> <src...>` - macOS only
+- `just hooks_install` / `just hooks_uninstall` - point `core.hooksPath` at
+  `.githooks/` so a pre-commit hook runs `just shellcheck` on commits touching
+  `justfile`, `.just/`, or `.shellcheckrc` (or remove that wiring). This repo
+  doesn't carry `.githooks/` yet, so the first install downloads
+  `pre-commit` from template-repo `main`; commit it afterwards to pin the
+  version. The pre-commit gate only exists after someone runs the install
 
 ### `just pr` internals
 
 `just pr` checks the branch has commits, runs `_pr-hook` (in
 `.just/pr-hook.just`: `just shellcheck` then `just claude_permissions_sort` -
-add new pre-PR gates there), pushes with `git pushup`, builds the PR body from
-the last commit message, then watches `gh pr checks` and prints Copilot and
-Claude review comments. `just merge` squash-merges (`-s -d`) and runs `sync`.
+add new pre-PR gates there; the shellcheck step skips when the stamp is
+fresh, e.g. after the pre-commit hook already linted), pushes with
+`git pushup`, builds the PR body from the last commit message, then watches
+`gh pr checks` and prints Copilot and Claude review comments. `just merge`
+squash-merges (`-s -d`) and runs `sync`.
 
 ### Git aliases (`.gitconfig`)
 
