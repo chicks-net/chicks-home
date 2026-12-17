@@ -54,7 +54,7 @@ launchd-install:
 
     echo "{{GREEN}}Copied {{PLIST_SOURCE}} to {{PLIST_DEST}}{{NORMAL}}"
 
-    if launchctl list | grep -q "{{SERVICE_NAME}}"; then
+    if grep -q "{{SERVICE_NAME}}" < <(launchctl list); then
         echo "{{YELLOW}}Already loaded. Use just launchd-reload to update.{{NORMAL}}"
     else
         launchctl bootstrap gui/"$(id -u)" "{{PLIST_DEST}}"
@@ -72,7 +72,7 @@ launchd-status:
     just _check-macos
     echo "{{BLUE}}Checking launchd status for {{SERVICE_NAME}}...{{NORMAL}}"
 
-    if launchctl list | grep -q "{{SERVICE_NAME}}"; then
+    if grep -q "{{SERVICE_NAME}}" < <(launchctl list); then
         echo "{{GREEN}}Job is loaded{{NORMAL}}"
         echo ""
         launchctl list | grep "{{SERVICE_NAME}}" || true
@@ -99,7 +99,7 @@ launchd-unload:
     just _check-macos
     echo "{{BLUE}}Unloading {{SERVICE_NAME}}...{{NORMAL}}"
 
-    if launchctl list | grep -q "{{SERVICE_NAME}}"; then
+    if grep -q "{{SERVICE_NAME}}" < <(launchctl list); then
         launchctl bootout gui/"$(id -u)" "{{PLIST_DEST}}"
         echo "{{GREEN}}Unloaded {{SERVICE_NAME}}{{NORMAL}}"
     else
@@ -115,7 +115,7 @@ launchd-reload:
     just _check-macos
     echo "{{BLUE}}Reloading {{SERVICE_NAME}}...{{NORMAL}}"
 
-    if launchctl list | grep -q "{{SERVICE_NAME}}"; then
+    if grep -q "{{SERVICE_NAME}}" < <(launchctl list); then
         launchctl bootout gui/"$(id -u)" "{{PLIST_DEST}}"
         echo "{{GREEN}}Unloaded old version{{NORMAL}}"
     fi
