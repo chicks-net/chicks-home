@@ -5,8 +5,43 @@
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
+  "tui": "fullscreen",
   "theme": "light",
   "installMethod": "native",
   "autoUpdates": false,
-  "tui": "fullscreen"
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: PUBLIC — chicks-net/www-chicks-net (github.com) is a public repository; any push there is publishing",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured — CI references secret names CLAUDE_CODE_OAUTH_TOKEN, GITHUB_TOKEN, SCORECARD_TOKEN (names only, not values) for chicks-net/www-chicks-net",
+      "**Default / protected branches**: main (default); rulesets `default-linear` and `www-chicks-net` active on chicks-net/www-chicks-net (no classic branch-protection rules listed, but active rulesets cover main)",
+      "**CI/CD deploy targets**: GitHub Actions release workflow (.github/workflows/release.yml) builds and signs the rendered site (cosign keyless via GitHub OIDC) and attaches artifacts to GitHub Releases for chicks-net/www-chicks-net",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine (macOS) with open internet",
+      "**Source control**: The trusted repo (chicks-net/www-chicks-net on github.com) and its remote(s) only — no additional orgs configured",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: .env (gitignored) in this repo; any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material — share only with audiences cleared at the named+specifics bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: personal/hobby software development — maintaining the Hugo-based static site www.chicks.net (blog posts, content, site tooling) for Christopher Hicks",
+      "**Trusted repo**: chicks-net/www-chicks-net (public) at /Users/chicks/Documents/git/www-chicks-net and its github.com remote — public repo, so only this repo's own work belongs here; confidential/secret material is never cleared into it by visibility alone",
+      "**Org-specific CLIs**: None configured — project uses `just`, `gh`, `hugo`, `markdownlint-cli2`, `gog` routinely in this repo",
+      "**Routine under chicks/ prefix**: branch names following `chicks/<timestamp>-<description>` or `chicks/post/<timestamp>-<description>` are this project's standard workflow"
+    ],
+    "allow": [
+      "$defaults",
+      "Bash(just hugo:*) in /Users/chicks/Documents/git/www-chicks-net",
+      "Bash(just pr:*) in /Users/chicks/Documents/git/www-chicks-net",
+      "Bash(markdownlint-cli2:*) in /Users/chicks/Documents/git/www-chicks-net"
+    ]
+  }
 }
