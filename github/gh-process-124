@@ -22,6 +22,7 @@ just branch gh-process-12-4
 #fi
 
 just update_from_template
+# and again, to trigger the /justfile import updates for new .just/*.just files
 just update_from_template
 just _ensure_cache_ignored
 
