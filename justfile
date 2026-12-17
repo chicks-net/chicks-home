@@ -11,6 +11,7 @@ import? '.just/gh-process.just'
 import? '.just/shellcheck.just'
 import? '.just/test.just'
 import? '.just/launchd.just'
+import? '.just/hooks.just'
 
 # list recipes (default works without naming it)
 [group('example')]

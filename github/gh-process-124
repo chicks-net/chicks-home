@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+if [[ ! -d .git ]]; then
+	echo not in the root of a git repo
+	exit 1
+fi
+
+if [[ ! -d .just ]]; then
+	echo no .just dir, seems bad
+	exit 2
+fi
+
+echo "sanity checks look ok"
+
+just branch gh-process-12-4
+
+#if [[ -f .just/lib/template_sync_test.sh ]]; then
+#	git rm .just/lib/template_sync_test.sh
+#fi
+#if [[ -f .just/lib/cue_sync_test.sh ]]; then
+#	git rm .just/lib/cue_sync_test.sh
+#fi
+
+just update_from_template
+just update_from_template
+just _ensure_cache_ignored
+
+git add justfile .just/compliance.just .just/copilot.just .just/gh-process.just .just/lib/ .just/pr-hook.just .just/shellcheck.just .just/template-sync.just .just/hooks.just
+git stp
+
+gum spin --title "Double checking..." sleep 3
+git cim '🐌 [just] gh-process v12.4 adds vex to compliance_check, fixes stray whitespace, and updates /justfile with new includes'
+just pr
+
+echo "$0 completed"
