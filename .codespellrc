@@ -3,4 +3,6 @@
 # "intoto" refers to the in-toto specification (https://in-toto.io), not a
 # misspelling of "into".
 # "isnt" is Test::More's "is not" assertion, not a missing apostrophe.
-ignore-words-list = intoto,isnt
+# "unparseable" is a legit spelling (codespell prefers "unparsable") used
+# deliberately in the template's .just/ recipes and libs.
+ignore-words-list = intoto,isnt,unparseable
