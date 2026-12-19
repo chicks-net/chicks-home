@@ -91,11 +91,11 @@ info() {
 
 # Read flags.copilot-review out of the TOML file named $1 into flag_state
 # - found (with flag_line, 1-based, and flag_value), duplicate, malformed,
-# elsewhere or unset.  Only the [flags] table counts, so a line like
-# `# copilot-review = true` is left alone; the same key under another table
-# is elsewhere, since it may be a spelling this scan cannot read.
+# elsewhere or unset.  Only the [flags] table is read as the flag's home, so a
+# line like `# copilot-review = true` is passed over, while a key defined
+# anywhere else may be a spelling this scan cannot read, which is elsewhere.
 scan_flag() {
-	local file=$1 line in_flags=false n=0
+	local file=$1 line in_flags=false n=0 elsewhere=''
 
 	flag_state='unset'
 	flag_line=0
@@ -123,13 +123,21 @@ scan_flag() {
 			# starts like the flag's line but is not a clean `key = value`
 			flag_state=malformed
 			flag_line=$n
-		elif [[ $flag_state == unset && ! ($line =~ ^[[:space:]]*#) && ${line%%[[:space:]]#*} =~ $KEY_DEFINED ]]; then
+		elif [[ ! ($line =~ ^[[:space:]]*#) && ${line%%[[:space:]]#*} =~ $KEY_DEFINED ]]; then
 			# Defined somewhere this scan cannot read: a dotted key, an
-			# inline table, another table.  That is not the same as unset.
-			flag_state=elsewhere
-			flag_line=$n
+			# inline table, another table.  Remember the first such line;
+			# whether that outranks a flag that was found is decided below.
+			[[ -n $elsewhere ]] || elsewhere=$n
 		fi
 	done <"$file"
+
+	# A definition this scan cannot read outranks anything it did read.
+	# The flag may be on some other way, so "found" would be the wrong
+	# answer, and a file that defines the key twice is broken anyway.
+	if [[ -n $elsewhere && $flag_state != malformed && $flag_state != duplicate ]]; then
+		flag_state=elsewhere
+		flag_line=$elsewhere
+	fi
 }
 
 # Print line $2 of the new .repo.toml, numbered $1, swapping in false for the

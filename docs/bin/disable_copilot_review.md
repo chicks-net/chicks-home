@@ -73,7 +73,9 @@ disable_copilot_review
 # Preview every local clone at once (two directories repos-summary also
 # walks; clones without a .repo.toml are skipped)
 for d in ~/Documents/git/*/ ~/LocalDocuments/git/*/; do
-  [[ -f $d/.repo.toml ]] && (cd "$d" && disable_copilot_review -n)
+  if [[ -f $d.repo.toml ]]; then
+    (cd "$d" && disable_copilot_review -n)
+  fi
 done
 ```
 
@@ -95,7 +97,9 @@ Dry run - nothing would be written.
   key more than once, gives it a value other than `true` or `false`, or
   defines it anywhere but a plain line in `[flags]`, such as a dotted key
   (`flags.copilot-review = true`) or an inline table. That file needs a
-  person.
+  person. The check for that is deliberately broad: any uncommented text
+  with `copilot-review =` or `copilot-review:` in it counts, so a
+  description string holding those words is refused as well.
 - A `.repo.toml` that is a symlink is refused too. Editing through it could
   change a file outside the repository, so run the script from the directory
   that holds the real file instead.
