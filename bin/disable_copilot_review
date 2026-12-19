@@ -14,8 +14,9 @@
 # other byte is unchanged.
 #
 # It reads the file as plain one-key-per-line TOML, the way the template
-# writes it, so a value that runs across several lines can be misread.  And a
-# symlinked .repo.toml is refused rather than followed.
+# writes it, so a value that runs across several lines can be misread.  The
+# flag spelled some other way, as a dotted key or inside an inline table, is
+# refused rather than taken for off.  So is a symlinked .repo.toml.
 #
 # `just pr` does not read .repo.toml, though.  It reads FLAG_COPILOT_REVIEW
 # out of .just/repo-toml.sh, which is generated from .repo.toml, so when that
@@ -52,6 +53,9 @@ KEY_RE="${KEY_HEAD}([^[:space:]#]*)([[:space:]]*(#.*)?)\$"
 TABLE_RE="^[[:space:]]*\\[[[:space:]]*(${FLAG_TABLE}|\"${FLAG_TABLE}\"|'${FLAG_TABLE}')[[:space:]]*\\]"
 # The flag in the generated file, whichever way the generator quoted it
 GENERATED_ON="^FLAG_COPILOT_REVIEW=['\"]?true['\"]?[[:space:]]*\$"
+# The flag's key being defined, anywhere: a dotted key
+# (flags.copilot-review), an inline table (flags = { copilot-review = true })
+KEY_DEFINED="${FLAG_KEY}[\"']?[[:space:]]*[=:]"
 
 # Color variables
 CYAN='\033[36m'
@@ -62,27 +66,34 @@ RESET='\033[0m'
 
 usage() {
 	sed -n '/^# --- usage ---$/,/^# --- end usage ---$/p' "$0" |
-		sed -e '1d' -e '$d' -e 's/^# \{0,1\}//' -e 's/^\t//'
+		sed -e '1d' -e '$d' -e 's/^# \{0,1\}//' -e $'s/^\t//'
 	exit "${1:-2}"
 }
 
+# %b expands the color codes.  The message goes through %s, so text read
+# back from a file is printed as it is, escape sequences and all.
 ok() {
-	echo -e "${GREEN}$*${RESET}"
+	printf '%b%s%b\n' "$GREEN" "$*" "$RESET"
 }
 
 warn() {
-	echo -e "${YELLOW}$*${RESET}" >&2
+	printf '%b%s%b\n' "$YELLOW" "$*" "$RESET" >&2
 }
 
 carp() {
-	echo -e "${RED}Error: $1${RESET}" >&2
+	printf '%b%s%b\n' "$RED" "Error: $1" "$RESET" >&2
 	exit 1
 }
 
+info() {
+	printf '%b%s%b\n' "$CYAN" "$*" "$RESET"
+}
+
 # Read flags.copilot-review out of the TOML file named $1 into flag_state
-# - found (with flag_line, 1-based, and flag_value), duplicate, malformed or
-# unset.  Only the [flags] table counts, so a line like `# copilot-review =
-# true` or the same key under another table is left alone.
+# - found (with flag_line, 1-based, and flag_value), duplicate, malformed,
+# elsewhere or unset.  Only the [flags] table counts, so a line like
+# `# copilot-review = true` is left alone; the same key under another table
+# is elsewhere, since it may be a spelling this scan cannot read.
 scan_flag() {
 	local file=$1 line in_flags=false n=0
 
@@ -111,6 +122,11 @@ scan_flag() {
 		elif [[ $in_flags == true && $line =~ $KEY_HEAD ]]; then
 			# starts like the flag's line but is not a clean `key = value`
 			flag_state=malformed
+			flag_line=$n
+		elif [[ $flag_state == unset && ! ($line =~ ^[[:space:]]*#) && ${line%%[[:space:]]#*} =~ $KEY_DEFINED ]]; then
+			# Defined somewhere this scan cannot read: a dotted key, an
+			# inline table, another table.  That is not the same as unset.
+			flag_state=elsewhere
 			flag_line=$n
 		fi
 	done <"$file"
@@ -189,7 +205,7 @@ while [[ $# -gt 0 ]]; do
 		-n|--dry-run) dry_run=true; shift ;;
 		-h|--help) usage 0 ;;
 		*)
-			echo -e "${RED}Error: unknown option: $1${RESET}" >&2
+			printf '%b%s%b\n' "$RED" "Error: unknown option: $1" "$RESET" >&2
 			usage >&2
 			;;
 	esac
@@ -227,6 +243,9 @@ case $flag_state in
 	malformed)
 		carp "$REPO_TOML line $flag_line looks like a $FLAG_KEY line but does not read as \`$FLAG_KEY = true\` or \`false\` - fix it by hand"
 		;;
+	elsewhere)
+		carp "$REPO_TOML line $flag_line sets $FLAG_KEY somewhere other than a plain line in [$FLAG_TABLE], and this script cannot tell whether that is the flag - fix it by hand"
+		;;
 	found)
 		case $flag_value in
 			true) flip_needed=true ;;
@@ -242,7 +261,8 @@ esac
 
 if [[ $flip_needed == true ]]; then
 	# Write the edited text beside the original.  mktemp makes the file private
-	# and unique; the trap keeps a failure from leaving it behind.
+	# and unique; the trap keeps a failure from leaving it behind.  A dry run
+	# shows its diff against this same file instead of installing it.
 	tmp=$(mktemp "$REPO_TOML.XXXXXX") || carp "cannot write beside $REPO_TOML - is its directory writable?"
 	trap 'rm -f "$tmp"' EXIT
 
@@ -273,14 +293,14 @@ fi
 
 if [[ $dry_run == true ]]; then
 	if [[ $flip_needed == true ]] || generated_says_on; then
-		echo -e "${CYAN}Dry run - nothing would be written.${RESET}"
+		info "Dry run - nothing would be written."
 	fi
 	if [[ $flip_needed == true ]]; then
-		echo -e "${CYAN}$REPO_TOML would change:${RESET}"
+		info "$REPO_TOML would change:"
 		diff -u -L "a/$REPO_TOML" -L "b/$REPO_TOML" "$REPO_TOML" "$tmp" || true
 	fi
 	if generated_says_on; then
-		echo -e "${CYAN}$GENERATED would be regenerated with: just repo_toml_generate${RESET}"
+		info "$GENERATED would be regenerated with: just repo_toml_generate"
 	fi
 	exit 0
 fi

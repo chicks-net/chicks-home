@@ -21,8 +21,8 @@ The script:
 
 1. Checks for a `.repo.toml` in the current directory and stops if there is
     none - it never walks up through parent directories looking for one.
-2. Reads `flags.copilot-review`, counting only the `[flags]` table, so a
-    commented-out line or the same key under another table is left alone.
+2. Reads `flags.copilot-review`, counting only the `[flags]` table, and
+    leaves comment lines alone.
 3. If the flag is `true`, rewrites that one line to `false` in a temp file,
     checks that nothing else in the file changed, then replaces the original.
 4. Regenerates `.just/repo-toml.sh` when it still says Copilot review is on
@@ -92,8 +92,10 @@ Dry run - nothing would be written.
 ## Notes
 
 - The script refuses, and leaves the file alone, when `.repo.toml` sets the
-  key more than once or gives it a value other than `true` or `false`. That
-  file needs a person.
+  key more than once, gives it a value other than `true` or `false`, or
+  defines it anywhere but a plain line in `[flags]`, such as a dotted key
+  (`flags.copilot-review = true`) or an inline table. That file needs a
+  person.
 - A `.repo.toml` that is a symlink is refused too. Editing through it could
   change a file outside the repository, so run the script from the directory
   that holds the real file instead.
