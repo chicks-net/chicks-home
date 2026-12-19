@@ -1,0 +1,293 @@
+#!/usr/bin/env bash
+
+# disable_copilot_review - turn the Copilot review flag off for the repo in
+# the current directory.
+#
+# chicks-projects#173 asks for `copilot-review = true` to be flipped to
+# `false` under [flags] in .repo.toml, repo by repo:
+# https://github.com/chicks-net/chicks-projects/issues/173
+#
+# Only the .repo.toml in the directory this is run from is touched - there is
+# no walking up through parent directories looking for one.  The edit is the
+# single flag line and nothing else: the new text goes to a sibling temp file
+# first, and replaces the original only once a self-check agrees that every
+# other byte is unchanged.
+#
+# `just pr` does not read .repo.toml, though.  It reads FLAG_COPILOT_REVIEW
+# out of .just/repo-toml.sh, which is generated from .repo.toml, so when that
+# file still says Copilot review is on it is regenerated with
+# `just repo_toml_generate`.
+#
+# --- usage ---
+# Usage:
+#	disable_copilot_review				# turn the flag off
+#	disable_copilot_review -n			# dry run: show what would change, write nothing
+#	disable_copilot_review -h			# show this help
+#
+# Exit status: 0 when Copilot review is off for this repo, 1 when .repo.toml
+# could not be updated or .just/repo-toml.sh could not be regenerated, 2 for
+# a usage error.
+#
+# Requires: bash.  Regenerating .just/repo-toml.sh also takes just, cue, jq
+# --- end usage ---
+
+set -euo pipefail
+
+REPO_TOML=.repo.toml
+GENERATED=.just/repo-toml.sh
+FLAG_KEY='copilot-review'
+FLAG_TABLE='flags'
+
+# The flag's line as TOML lets it be spelled: a bare or quoted key, any
+# spacing around the =, then the value (capture 2) followed by trailing
+# whitespace and a # comment, if any (capture 3)
+KEY_HEAD="^[[:space:]]*(${FLAG_KEY}|\"${FLAG_KEY}\"|'${FLAG_KEY}')[[:space:]]*=[[:space:]]*"
+KEY_RE="${KEY_HEAD}([^[:space:]#]*)([[:space:]]*(#.*)?)\$"
+# The [flags] table header itself - not [flags.subtable], not [[flags]]
+TABLE_RE="^[[:space:]]*\\[[[:space:]]*(${FLAG_TABLE}|\"${FLAG_TABLE}\"|'${FLAG_TABLE}')[[:space:]]*\\]"
+# The flag in the generated file, whichever way the generator quoted it
+GENERATED_ON="^FLAG_COPILOT_REVIEW=['\"]?true['\"]?[[:space:]]*\$"
+
+# Color variables
+CYAN='\033[36m'
+GREEN='\033[32m'
+RED='\033[31m'
+YELLOW='\033[33m'
+RESET='\033[0m'
+
+usage() {
+	sed -n '/^# --- usage ---$/,/^# --- end usage ---$/p' "$0" |
+		sed -e '1d' -e '$d' -e 's/^# \{0,1\}//' -e 's/^\t//'
+	exit "${1:-2}"
+}
+
+ok() {
+	echo -e "${GREEN}$*${RESET}"
+}
+
+warn() {
+	echo -e "${YELLOW}$*${RESET}" >&2
+}
+
+carp() {
+	echo -e "${RED}Error: $1${RESET}" >&2
+	exit 1
+}
+
+# Read flags.copilot-review out of the TOML file named $1 into flag_state
+# - found (with flag_line, 1-based, and flag_value), duplicate, malformed or
+# unset.  Only the [flags] table counts, so a line like `# copilot-review =
+# true` or the same key under another table is left alone.
+scan_flag() {
+	local file=$1 line in_flags=false n=0
+
+	flag_state='unset'
+	flag_line=0
+	flag_value=''
+
+	while IFS= read -r line || [[ -n $line ]]; do
+		n=$((n + 1))
+		if [[ $line =~ ^[[:space:]]*\[ ]]; then
+			if [[ $line =~ $TABLE_RE ]]; then
+				in_flags=true
+			else
+				in_flags=false
+			fi
+		elif [[ $in_flags == true && $line =~ $KEY_RE ]]; then
+			case $flag_state in
+				found) flag_state=duplicate ;;
+				malformed) ;; # already refusing this file
+				*)
+					flag_state=found
+					flag_line=$n
+					flag_value=${BASH_REMATCH[2]}
+					;;
+			esac
+		elif [[ $in_flags == true && $line =~ $KEY_HEAD ]]; then
+			# starts like the flag's line but is not a clean `key = value`
+			flag_state=malformed
+			flag_line=$n
+		fi
+	done <"$file"
+}
+
+# Print line $2 of the new .repo.toml, numbered $1, swapping in false for the
+# flag's value when $1 is its line.  A third argument of any kind means the
+# line came last in a file that had no trailing newline, so none is added.
+emit_line() {
+	local text=$2
+
+	if [[ $1 -eq $flag_line ]]; then
+		[[ $text =~ $KEY_RE ]] || carp "$REPO_TOML line $1 is not the flag line after all"
+		text="${text:0:$(( ${#text} - ${#BASH_REMATCH[2]} - ${#BASH_REMATCH[3]} ))}false${BASH_REMATCH[3]}"
+	fi
+
+	if [[ $# -ge 3 ]]; then
+		printf '%s' "$text"
+	else
+		printf '%s\n' "$text"
+	fi
+}
+
+# Does .just/repo-toml.sh exist and still say Copilot review is on?  That
+# means it was generated before the flag went off - flipped by this script,
+# or by hand without a regenerating follow-up - and that `just pr` is still
+# waiting for a Copilot review.  Use it in an if; it is false with no file.
+generated_says_on() {
+	[[ -e $GENERATED ]] && grep -qE "$GENERATED_ON" "$GENERATED"
+}
+
+# Bring .just/repo-toml.sh back in step with .repo.toml by way of the repo's
+# own `repo_toml_generate` recipe.  Returns 1, with the reason and the way to
+# finish by hand, when it cannot.
+regenerate() {
+	local candidate justfile='' output
+	for candidate in justfile Justfile .justfile; do
+		if [[ -f $candidate ]]; then
+			justfile=$candidate
+			break
+		fi
+	done
+
+	# The justfile is named so just cannot walk up to a parent directory's
+	# one and regenerate the wrong repo's file.
+	if [[ -z $justfile ]]; then
+		warn "no justfile in this directory to regenerate $GENERATED with - find one with a repo_toml_generate recipe, or edit $GENERATED by hand"
+		return 1
+	elif ! command -v just >/dev/null 2>&1; then
+		warn "$GENERATED is out of step with $REPO_TOML - regenerate it with 'just repo_toml_generate' once just is installed"
+		return 1
+	elif ! just --justfile "$justfile" --show repo_toml_generate >/dev/null 2>&1; then
+		warn "this repo's $justfile has no repo_toml_generate recipe - regenerate $GENERATED by hand"
+		return 1
+	elif output=$(just --justfile "$justfile" repo_toml_generate 2>&1); then
+		if generated_says_on; then
+			warn "$GENERATED was regenerated but still says Copilot review is on - look at it by hand"
+			return 1
+		fi
+		if git ls-files --error-unmatch -- "$GENERATED" >/dev/null 2>&1; then
+			ok "regenerated $GENERATED (git tracks it - add it to the commit)"
+		else
+			ok "regenerated $GENERATED"
+		fi
+	else
+		warn "could not regenerate $GENERATED (it takes cue and jq):"
+		printf '%s\n' "$output" >&2
+		return 1
+	fi
+}
+
+dry_run=false
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		-n|--dry-run) dry_run=true; shift ;;
+		-h|--help) usage 0 ;;
+		*)
+			echo -e "${RED}Error: unknown option: $1${RESET}" >&2
+			usage >&2
+			;;
+	esac
+done
+
+if [[ ! -f $REPO_TOML ]]; then
+	carp "no $REPO_TOML in $PWD - run this from the repository root that has one"
+fi
+if [[ ! -r $REPO_TOML ]]; then
+	carp "$REPO_TOML is not readable"
+fi
+
+scan_flag "$REPO_TOML"
+
+# With nothing to change and a generated file that agrees, that is all
+all_done=' - nothing to do'
+if generated_says_on; then
+	all_done=''
+fi
+
+flip_needed=false
+case $flag_state in
+	unset)
+		warn "$REPO_TOML has no $FLAG_KEY under [$FLAG_TABLE], so the flag already counts as false$all_done"
+		;;
+	duplicate)
+		carp "$FLAG_KEY is set more than once in $REPO_TOML - fix that by hand"
+		;;
+	malformed)
+		carp "$REPO_TOML line $flag_line looks like a $FLAG_KEY line but does not read as \`$FLAG_KEY = true\` or \`false\` - fix it by hand"
+		;;
+	found)
+		case $flag_value in
+			true) flip_needed=true ;;
+			false)
+				ok "$REPO_TOML already has $FLAG_KEY = false$all_done"
+				;;
+			*)
+				carp "$REPO_TOML line $flag_line has $FLAG_KEY = '$flag_value', which is neither true nor false - fix it by hand"
+				;;
+		esac
+		;;
+esac
+
+if [[ $flip_needed == true ]]; then
+	# Write the edited text beside the original.  mktemp makes the file private
+	# and unique; the trap keeps a failure from leaving it behind.
+	tmp=$(mktemp "$REPO_TOML.XXXXXX") || carp "cannot write beside $REPO_TOML - is its directory writable?"
+	trap 'rm -f "$tmp"' EXIT
+
+	line=''
+	n=0
+	while IFS= read -r line; do
+		n=$((n + 1))
+		emit_line "$n" "$line"
+	done <"$REPO_TOML" >"$tmp"
+	if [[ -n $line ]]; then
+		# the original ended without a newline; keep it that way
+		emit_line $((n + 1)) "$line" last >>"$tmp"
+	fi
+
+	# Self-check before the original is touched: with line $flag_line dropped
+	# from both files the rest has to be byte for byte the same, and the flag
+	# has to read false in that line.
+	flag_line_wanted=$flag_line
+	if [[ "$(sed "${flag_line}d" "$REPO_TOML" | cksum)" != "$(sed "${flag_line}d" "$tmp" | cksum)" ]]; then
+		carp "more than line $flag_line would change in $REPO_TOML - leaving it alone"
+	fi
+	scan_flag "$tmp"
+	if [[ $flag_state != found || $flag_line != "$flag_line_wanted" || $flag_value != false ]]; then
+		carp "$REPO_TOML did not come out with $FLAG_KEY = false on line $flag_line_wanted - leaving it alone"
+	fi
+	flag_line=$flag_line_wanted
+fi
+
+if [[ $dry_run == true ]]; then
+	if [[ $flip_needed == true ]] || generated_says_on; then
+		echo -e "${CYAN}Dry run - nothing would be written.${RESET}"
+	fi
+	if [[ $flip_needed == true ]]; then
+		echo -e "${CYAN}$REPO_TOML would change:${RESET}"
+		diff -u -L "a/$REPO_TOML" -L "b/$REPO_TOML" "$REPO_TOML" "$tmp" || true
+	fi
+	if generated_says_on; then
+		echo -e "${CYAN}$GENERATED would be regenerated with: just repo_toml_generate${RESET}"
+	fi
+	exit 0
+fi
+
+if [[ $flip_needed == true ]]; then
+	# A temp file is private (0600), so carry the original's permissions over
+	# before the rename.  GNU and BSD stat spell that differently.
+	mode=$(stat -c '%a' "$REPO_TOML" 2>/dev/null || stat -f '%Lp' "$REPO_TOML" 2>/dev/null) ||
+		carp "cannot read the permissions of $REPO_TOML"
+	chmod "$mode" "$tmp"
+	mv -f "$tmp" "$REPO_TOML" || carp "could not replace $REPO_TOML"
+
+	ok "$REPO_TOML line $flag_line: $FLAG_KEY true -> false"
+fi
+
+if generated_says_on; then
+	if [[ $flip_needed == false ]]; then
+		warn "$GENERATED was generated while $FLAG_KEY was still on, so \`just pr\` would keep waiting for Copilot"
+	fi
+	regenerate || exit 1
+fi
