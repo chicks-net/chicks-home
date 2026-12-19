@@ -47,7 +47,7 @@ commit along with `.repo.toml`.
 
 ## Requirements
 
-- `bash`
+- `bash` 3.2 or newer, so the version macOS ships works
 
 Regenerating `.just/repo-toml.sh` also takes:
 
@@ -71,9 +71,9 @@ disable_copilot_review -n
 disable_copilot_review
 
 # Preview every local clone at once (two directories repos-summary also
-# walks; expect an error line for each clone without a .repo.toml)
+# walks; clones without a .repo.toml are skipped)
 for d in ~/Documents/git/*/ ~/LocalDocuments/git/*/; do
-  (cd "$d" && disable_copilot_review -n)
+  [[ -f $d/.repo.toml ]] && (cd "$d" && disable_copilot_review -n)
 done
 ```
 
@@ -94,6 +94,13 @@ Dry run - nothing would be written.
 - The script refuses, and leaves the file alone, when `.repo.toml` sets the
   key more than once or gives it a value other than `true` or `false`. That
   file needs a person.
+- A `.repo.toml` that is a symlink is refused too. Editing through it could
+  change a file outside the repository, so run the script from the directory
+  that holds the real file instead.
+- The script reads `.repo.toml` as plain one-key-per-line TOML, the way the
+  template writes it. A value that runs across several lines can be
+  misread, because a line of it that starts with `[` passes for a table
+  header.
 - Regenerating can change more than the flag. A committed
   `.just/repo-toml.sh` written by an older recipe comes back in the current
   recipe's format; in `chicks-home` that adds `FLAG_ASCIINEMA_RECORD` and

@@ -13,6 +13,10 @@
 # first, and replaces the original only once a self-check agrees that every
 # other byte is unchanged.
 #
+# It reads the file as plain one-key-per-line TOML, the way the template
+# writes it, so a value that runs across several lines can be misread.  And a
+# symlinked .repo.toml is refused rather than followed.
+#
 # `just pr` does not read .repo.toml, though.  It reads FLAG_COPILOT_REVIEW
 # out of .just/repo-toml.sh, which is generated from .repo.toml, so when that
 # file still says Copilot review is on it is regenerated with
@@ -28,7 +32,8 @@
 # could not be updated or .just/repo-toml.sh could not be regenerated, 2 for
 # a usage error.
 #
-# Requires: bash.  Regenerating .just/repo-toml.sh also takes just, cue, jq
+# Requires: bash 3.2 or newer.  Regenerating .just/repo-toml.sh also takes
+# just, cue, jq
 # --- end usage ---
 
 set -euo pipefail
@@ -192,6 +197,12 @@ done
 
 if [[ ! -f $REPO_TOML ]]; then
 	carp "no $REPO_TOML in $PWD - run this from the repository root that has one"
+fi
+# Replacing the file would turn the link into a regular file, and writing
+# through it would edit whatever it points at, maybe outside this repository.
+# Either way is the user's call to make, not this script's.
+if [[ -L $REPO_TOML ]]; then
+	carp "$REPO_TOML is a symlink - run this from the directory that holds the file it points to"
 fi
 if [[ ! -r $REPO_TOML ]]; then
 	carp "$REPO_TOML is not readable"
